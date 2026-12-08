@@ -1,0 +1,240 @@
+
+/* ==============================
+   MOBILE NAVIGATION
+============================== */
+
+const menuBtn = document.getElementById("menuBtn");
+const navLinks = document.getElementById("navLinks");
+
+menuBtn.addEventListener("click", function () {
+    navLinks.classList.toggle("active");
+});
+
+const links = document.querySelectorAll(".nav-links a");
+
+links.forEach(function (link) {
+    link.addEventListener("click", function () {
+        navLinks.classList.remove("active");
+    });
+});
+
+
+/* ==============================
+   CONTACT FORM
+============================== */
+
+// Paste your deployed Google Apps Script URL here.
+const GOOGLE_SCRIPT_URL = "YOUR_GOOGLE_SCRIPT_URL";
+
+const contactForm = document.getElementById("contactForm");
+const formStatus = document.getElementById("formStatus");
+const submitBtn = document.getElementById("submitBtn");
+
+// Create a hidden iframe for the form response.
+const hiddenFrame = document.createElement("iframe");
+
+hiddenFrame.name = "contactResponse";
+hiddenFrame.style.display = "none";
+
+document.body.appendChild(hiddenFrame);
+
+contactForm.action = GOOGLE_SCRIPT_URL;
+contactForm.method = "POST";
+contactForm.target = "contactResponse";
+
+let formSubmitted = false;
+
+contactForm.addEventListener("submit", function () {
+
+    if (GOOGLE_SCRIPT_URL === "YOUR_GOOGLE_SCRIPT_URL") {
+        formStatus.textContent =
+            "Please configure the Google Sheets connection first.";
+        return;
+    }
+
+    formSubmitted = true;
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = "Sending...";
+
+    formStatus.textContent = "Please wait, sending your message...";
+});
+
+hiddenFrame.addEventListener("load", function () {
+
+    if (formSubmitted) {
+
+        formStatus.textContent =
+            "Thank you! Your message has been submitted successfully.";
+
+        contactForm.reset();
+
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Submit Message →";
+
+        formSubmitted = false;
+    }
+
+});
+
+// LOAD PROJECTS FROM MYSQL DATABASE
+
+const projectsContainer = document.getElementById("projectsContainer");
+const projectModal = document.getElementById("projectModal");
+
+async function loadProjects() {
+
+    try {
+
+        const response = await fetch("http://127.0.0.1:5000/api/projects");
+
+        if (!response.ok) {
+            throw new Error("Unable to load projects");
+        }
+
+        const projects = await response.json();
+
+        projectsContainer.replaceChildren();
+
+        projects.forEach(project => {
+
+            const card = document.createElement("div");
+            card.className = "project-card";
+
+            const number = document.createElement("div");
+            number.className = "project-number";
+            number.textContent = String(project.project_id).padStart(2, "0");
+
+            const title = document.createElement("h3");
+            title.textContent = project.title;
+
+            const description = document.createElement("p");
+            description.textContent = project.description;
+
+            const tags = document.createElement("div");
+            tags.className = "project-tags";
+
+            (project.technologies || "").split(",").filter(Boolean).forEach(technology => {
+
+                const tag = document.createElement("span");
+                tag.textContent = technology.trim();
+                tags.appendChild(tag);
+
+            });
+
+            const button = document.createElement("button");
+            button.className = "project-view-btn";
+            button.textContent = "View Details";
+
+            button.addEventListener("click", () => {
+                showProjectDetails(project.project_id);
+            });
+
+            card.append(number, title, description, tags, button);
+
+            projectsContainer.appendChild(card);
+
+        });
+
+    } catch (error) {
+
+        console.error(error);
+        projectsContainer.textContent = "Unable to load projects.";
+
+    }
+
+}
+
+
+// LOAD INDIVIDUAL PROJECT DETAILS
+
+async function showProjectDetails(projectId) {
+
+    try {
+
+        const response = await fetch(
+            `http://127.0.0.1:5000/api/projects/${projectId}`
+        );
+
+        if (!response.ok) {
+            throw new Error("Unable to load project details");
+        }
+
+        const project = await response.json();
+
+        document.getElementById("modalTitle").textContent = project.title;
+
+        document.getElementById("modalDescription").textContent = project.description;
+
+        const technologies = document.getElementById("modalTechnologies");
+
+        technologies.replaceChildren();
+
+        (project.technologies || "").split(",").filter(Boolean).forEach(technology => {
+
+            const tag = document.createElement("span");
+            tag.textContent = technology.trim();
+            technologies.appendChild(tag);
+
+        });
+
+        const links = document.getElementById("modalLinks");
+
+        links.replaceChildren();
+
+        if (project.github_link) {
+
+            const github = document.createElement("a");
+            github.href = project.github_link;
+            github.textContent = "GitHub";
+            github.target = "_blank";
+            github.rel = "noopener noreferrer";
+
+            links.appendChild(github);
+
+        }
+
+        if (project.demo_link) {
+
+            const demo = document.createElement("a");
+            demo.href = project.demo_link;
+            demo.textContent = "Live Demo";
+            demo.target = "_blank";
+            demo.rel = "noopener noreferrer";
+
+            links.appendChild(demo);
+
+        }
+
+        projectModal.style.display = "flex";
+
+    } catch (error) {
+
+        console.error(error);
+        alert("Unable to load project details.");
+
+    }
+
+}
+
+
+// CLOSE PROJECT POPUP
+
+document.getElementById("closeProjectModal").addEventListener("click", () => {
+
+    projectModal.style.display = "none";
+
+});
+
+projectModal.addEventListener("click", event => {
+
+    if (event.target === projectModal) {
+        projectModal.style.display = "none";
+    }
+
+});
+
+
+// START LOADING PROJECTS
+
+loadProjects();
